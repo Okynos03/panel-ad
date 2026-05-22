@@ -5,16 +5,23 @@
    ============================================================ */
 
 :root {
-  /* Core palette — earthy municipal green + warm neutrals */
-  --rc-emerald-50: #ecfdf5;
-  --rc-emerald-100: #d1fae5;
-  --rc-emerald-200: #a7f3d0;
-  --rc-emerald-400: #34d399;
-  --rc-emerald-500: #10b981;
-  --rc-emerald-600: #059669;
-  --rc-emerald-700: #047857;
-  --rc-emerald-800: #065f46;
-  --rc-emerald-900: #064e3b;
+  /* Core palette — Corporate Blue, Institutional Green, Wine Red */
+  --rc-blue-50: #f0f4f8;
+  --rc-blue-100: #d9e2ec;
+  --rc-blue-500: #102a43;
+  --rc-blue-600: #0f2a71; /* Primary */
+  --rc-blue-700: #1e3a8a;
+  --rc-blue-800: #1a2b49;
+  --rc-blue-900: #111827;
+
+  --rc-green-50: #e0f2f1;
+  --rc-green-100: #b2dfdb;
+  --rc-green-500: #009688;
+  --rc-green-600: #00897b; /* Secondary */
+  --rc-green-700: #00796b;
+
+  --rc-wine-500: #8b1c31; /* Accent/Gov */
+  --rc-wine-600: #7a1528;
 
   --rc-slate-50: #f8fafc;
   --rc-slate-100: #f1f5f9;
@@ -26,7 +33,6 @@
   --rc-slate-700: #334155;
   --rc-slate-800: #1e293b;
   --rc-slate-900: #0f172a;
-  --rc-slate-950: #020617;
 
   --rc-amber-400: #fbbf24;
   --rc-amber-500: #f59e0b;
@@ -34,26 +40,30 @@
   --rc-red-500: #ef4444;
 
   /* Semantic tokens */
-  --background: #ffffff;
-  --foreground: var(--rc-slate-900);
+  --background: #f8fafc;
+  --foreground: var(--rc-blue-900);
   --muted: var(--rc-slate-100);
   --muted-foreground: var(--rc-slate-500);
   --border: var(--rc-slate-200);
-  --primary: var(--rc-emerald-600);
-  --primary-hover: var(--rc-emerald-700);
+  --primary: var(--rc-blue-600);
+  --primary-hover: var(--rc-blue-700);
   --primary-foreground: #ffffff;
-  --accent: var(--rc-emerald-50);
-  --accent-foreground: var(--rc-emerald-800);
+  --secondary: var(--rc-green-600);
+  --secondary-hover: var(--rc-green-700);
+  --secondary-foreground: #ffffff;
+  --accent: var(--rc-blue-50);
+  --accent-foreground: var(--rc-blue-600);
   --destructive: var(--rc-red-500);
   --warning: var(--rc-amber-500);
   --card: #ffffff;
-  --card-foreground: var(--rc-slate-900);
-  --sidebar-bg: var(--rc-slate-900);
-  --sidebar-fg: var(--rc-slate-300);
-  --sidebar-active: var(--rc-emerald-500);
+  --card-foreground: var(--rc-blue-900);
+  --sidebar-bg: #ffffff;
+  --sidebar-fg: var(--rc-slate-500);
+  --sidebar-active: var(--rc-blue-600);
+  --sidebar-active-bg: var(--rc-blue-50);
   --sidebar-width: 260px;
-  --topbar-height: 64px;
-  --radius: 10px;
+  --topbar-height: 72px;
+  --radius: 12px;
 }
 
 @theme inline {
@@ -62,6 +72,9 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-fg: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-fg: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-fg: var(--muted-foreground);
   --color-border: var(--border);
@@ -74,8 +87,7 @@
   --color-sidebar-bg: var(--sidebar-bg);
   --color-sidebar-fg: var(--sidebar-fg);
   --color-sidebar-active: var(--sidebar-active);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
 }
 
 /* ============================================================
@@ -132,6 +144,7 @@ body {
   grid-column: 1;
   background: var(--sidebar-bg);
   color: var(--sidebar-fg);
+  border-right: 1px solid var(--border);
   overflow-y: auto;
 }
 

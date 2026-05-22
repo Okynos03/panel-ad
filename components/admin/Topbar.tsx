@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { Bell, Search, Download, LogOut } from 'lucide-react';
 
 export default function Topbar() {
   const router = useRouter();
@@ -14,38 +15,49 @@ export default function Topbar() {
   }
 
   return (
-    <header className="admin-topbar justify-between">
+    <header className="h-[var(--topbar-height)] px-8 flex items-center justify-between bg-white border-b border-gray-100 shrink-0">
       <div className="flex items-center gap-3">
-        <h2 className="text-sm font-medium text-[var(--rc-slate-500)]">
-          Panel de Administración
+        <h2 className="text-xl font-bold text-[var(--rc-blue-800)]">
+          Panel de administración
         </h2>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Notifications bell (placeholder) */}
+      <div className="flex items-center gap-4">
+        {/* Search Bar */}
+        <div className="relative hidden md:flex items-center">
+          <Search className="absolute left-3 text-gray-400" size={18} />
+          <input 
+            type="text" 
+            placeholder="Buscar rutas, camiones o personal" 
+            className="pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--rc-blue-500)] focus:border-transparent w-[300px] transition-all"
+          />
+        </div>
+
+        {/* Download Report Button */}
+        <button className="hidden md:flex items-center gap-2 px-4 py-2 bg-[var(--rc-blue-800)] text-white text-sm font-medium rounded-lg hover:bg-[var(--rc-blue-700)] transition-colors">
+          <Download size={16} />
+          Descargar reporte
+        </button>
+
+        <div className="w-px h-6 bg-gray-200 mx-2"></div>
+
+        {/* Notifications */}
         <button
           type="button"
-          className="relative w-9 h-9 flex items-center justify-center rounded-lg hover:bg-[var(--muted)] transition-colors"
+          className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-50 text-gray-500 transition-colors"
           title="Notificaciones"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--rc-slate-500)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-          </svg>
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[var(--rc-red-500)] rounded-full" />
+          <Bell size={20} />
+          <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
         </button>
 
         {/* Logout */}
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm text-[var(--rc-slate-500)] hover:text-[var(--rc-slate-700)] hover:bg-[var(--muted)] rounded-lg transition-colors"
+          className="flex items-center justify-center w-10 h-10 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+          title="Cerrar sesión"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
-          Salir
+          <LogOut size={20} />
         </button>
       </div>
     </header>
