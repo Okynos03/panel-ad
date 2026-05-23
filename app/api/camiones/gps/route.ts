@@ -1,6 +1,7 @@
 import { type NextRequest } from 'next/server';
 import { jsonCreated, jsonError } from '@/lib/api-helpers';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { checkStaticGps } from '@/lib/gps-alerts';
 
 // POST /api/camiones/gps
 // Endpoint público protegido con API Key del dispositivo (header x-device-key)
@@ -63,6 +64,11 @@ export async function POST(request: NextRequest) {
     console.error('GPS Carrito Insert Error:', error);
     return jsonError(`Error al registrar ubicación: ${error.message}`, 500);
   }
+
+  // 5. Verificar alertas GPS automáticas (no bloquea la respuesta al dispositivo)
+  checkStaticGps(camionId, lat, lng).catch((err) =>
+    console.error('[GPS-ALERT] Error en checkStaticGps:', err)
+  );
 
   return jsonCreated({
     ok: true,
