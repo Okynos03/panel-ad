@@ -5,9 +5,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 // PATCH /api/admin/reportes-ciudadanos/[reporteId]
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { reporteId: string } }
+  { params }: { params: Promise<{ reporteId: string }> }
 ) {
-  const reporteId = params.reporteId;
+  const { reporteId } = await params;
 
   if (!reporteId) {
     return jsonError('ID de reporte requerido', 400);

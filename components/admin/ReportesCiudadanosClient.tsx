@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Filter, Eye, CheckCircle, XCircle } from 'lucide-react';
 import PageHeader from '@/components/admin/PageHeader';
 import DataTableSkeleton from './DataTableSkeleton';
+import ReporteCiudadanoModal from './ReporteCiudadanoModal';
 
 const TIPO_LABELS: Record<string, { label: string; color: string }> = {
   basura_no_recolectada: { label: 'Basura No Recolectada', color: 'bg-red-100 text-red-800' },
@@ -27,6 +28,8 @@ export default function ReportesCiudadanosClient() {
   const [tipoFilter, setTipoFilter] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [selectedReporte, setSelectedReporte] = useState<any>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchReportes = async () => {
     setLoading(true);
@@ -65,6 +68,11 @@ export default function ReportesCiudadanosClient() {
     } catch (error) {
       console.error(error);
     }
+  };
+
+  const handleViewDetail = (reporte: any) => {
+    setSelectedReporte(reporte);
+    setIsModalOpen(true);
   };
 
   const formatDate = (dateStr: string) => {
@@ -160,15 +168,13 @@ export default function ReportesCiudadanosClient() {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            {reporte.estado === 'nuevo' && (
-                              <button
-                                onClick={() => updateEstado(reporte.id, 'en_revision')}
-                                className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                title="Marcar en Revisión"
-                              >
-                                <Eye size={16} />
-                              </button>
-                            )}
+                            <button
+                              onClick={() => handleViewDetail(reporte)}
+                              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="Ver Detalle"
+                            >
+                              <Eye size={16} />
+                            </button>
                             {reporte.estado !== 'resuelto' && reporte.estado !== 'descartado' && (
                               <button
                                 onClick={() => updateEstado(reporte.id, 'resuelto')}
@@ -206,6 +212,12 @@ export default function ReportesCiudadanosClient() {
           </div>
         </div>
       </div>
+
+      <ReporteCiudadanoModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        reporte={selectedReporte}
+      />
     </>
   );
 }
