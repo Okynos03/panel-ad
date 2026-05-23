@@ -378,6 +378,84 @@ paths:
               schema:
                 $ref: "#/components/schemas/RutaPosicion"
 
+
+  /admin/colonias:
+    get:
+      tags: [Colonias]
+      summary: Listar colonias
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+        - name: activa
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lista de colonias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColoniasListResponse"
+    post:
+      tags: [Colonias]
+      summary: Crear colonia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ColoniaCreate"
+      responses:
+        "201":
+          description: Colonia creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Colonia"
+
+  /admin/colonias/{coloniaId}:
+    patch:
+      tags: [Colonias]
+      summary: Actualizar colonia
+      parameters:
+        - name: coloniaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ColoniaUpdate"
+      responses:
+        "200":
+          description: Colonia actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Colonia"
+    delete:
+      tags: [Colonias]
+      summary: Eliminar o desactivar colonia
+      parameters:
+        - name: coloniaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Colonia eliminada o desactivada lgicamente
+
   /admin/rutas/{rutaId}/colonias:
     get:
       tags: [Rutas]
@@ -1832,6 +1910,69 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RutaPosicion"
+
+
+    Colonia:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        latitud:
+          type: number
+        longitud:
+          type: number
+        activa:
+          type: boolean
+        creado_en:
+          type: string
+          format: date-time
+        actualizado_en:
+          type: string
+          format: date-time
+
+    ColoniaCreate:
+      type: object
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        latitud:
+          type: number
+        longitud:
+          type: number
+        activa:
+          type: boolean
+
+    ColoniaUpdate:
+      type: object
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        latitud:
+          type: number
+        longitud:
+          type: number
+        activa:
+          type: boolean
+
+    ColoniasListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Colonia"
+        pagination:
+          $ref: "#/components/schemas/PaginationMeta"
 
     ColoniaRuta:
       type: object

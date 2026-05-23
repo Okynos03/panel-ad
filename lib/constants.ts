@@ -13,6 +13,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/admin', icon: 'dashboard' },
   { label: 'Usuarios', href: '/admin/usuarios', icon: 'usuarios' },
+  { label: 'Colonias', href: '/admin/colonias', icon: 'rutas' },
   { label: 'Rutas', href: '/admin/rutas', icon: 'rutas' },
   { label: 'Camiones', href: '/admin/camiones', icon: 'camiones' },
   { label: 'Recorridos', href: '/admin/recorridos', icon: 'recorridos' },
