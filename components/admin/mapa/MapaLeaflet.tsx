@@ -1,10 +1,29 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { createClient } from '@/lib/supabase/client';
 import type { UbicacionActual } from '@/lib/types/database';
 import type { GpsConnectionStatus } from '@/hooks/useRealtimeGps';
+
+// ── Route types (map-layer projection, not full DB types) ──────────────────
+type RutaPosicion = {
+  id: string;
+  ruta_id: string;
+  position_id: number;
+  latitud: number;
+  longitud: number;
+  descripcion?: string | null;
+};
+
+type RutaMapa = {
+  id: string;
+  route_id: string;
+  nombre: string;
+  color_mapa?: string | null;
+  ruta_posiciones: RutaPosicion[];
+};
 
 // ── Geographic constraints: Celaya, Guanajuato ────────────────────────────
 const CELAYA_CENTER: [number, number] = [20.5223, -100.8122];
@@ -56,6 +75,9 @@ export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
   const mapRef = useRef<L.Map | null>(null);
   // Keyed by ubicacion.id → Marker instance
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  // Route polylines — cleared/redrawn when rutas state changes
+  const polylinesRef = useRef<L.Polyline[]>([]);
+  const [rutas, setRutas] = useState<RutaMapa[]>([]);
 
   // ── Initialize map (once) ──────────────────────────────────────────────
   useEffect(() => {
@@ -85,6 +107,73 @@ export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
       markersRef.current.clear();
     };
   }, []);
+
+  // ── Fetch active routes once on mount (no polling, no Realtime needed) ──
+  useEffect(() => {
+    const supabase = createClient();
+    supabase
+      .from('rutas')
+      .select(`
+        id,
+        route_id,
+        nombre,
+        color_mapa,
+        ruta_posiciones (
+          id,
+          ruta_id,
+          position_id,
+          latitud,
+          longitud,
+          descripcion
+        )
+      `)
+      .eq('activo', true)
+      .eq('estado', 'activa')
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Error cargando rutas del mapa:', error.message);
+          return;
+        }
+        setRutas((data as RutaMapa[]) ?? []);
+      });
+  }, []); // once on mount
+
+  // ── Draw / redraw polylines whenever rutas loads ───────────────────────
+  // Map init (above) is synchronous; routes resolve async — map is always
+  // ready by the time this effect fires with real data.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || rutas.length === 0) return;
+
+    // Remove any previously drawn polylines
+    polylinesRef.current.forEach((p) => p.remove());
+    polylinesRef.current = [];
+
+    for (const ruta of rutas) {
+      const points = [...ruta.ruta_posiciones]
+        .sort((a, b) => a.position_id - b.position_id)
+        .map((p) => [p.latitud, p.longitud] as [number, number]);
+
+      // Skip routes with fewer than 2 checkpoints — can't form a line
+      if (points.length < 2) continue;
+
+      const polyline = L.polyline(points, {
+        color: ruta.color_mapa ?? '#00897B',
+        weight: 3,
+        opacity: 0.75,
+      })
+        .addTo(map)
+        .bindPopup(
+          `<div style="font-family:system-ui,sans-serif;font-size:12px">
+            <b style="font-size:13px">📍 ${ruta.nombre}</b>
+            <div style="color:#666;margin-top:2px">${points.length} checkpoints</div>
+          </div>`,
+          { maxWidth: 200 }
+        );
+
+      polylinesRef.current.push(polyline);
+    }
+  }, [rutas]); // re-runs only if rutas data changes
 
   // ── Sync markers whenever ubicaciones array changes ────────────────────
   useEffect(() => {
