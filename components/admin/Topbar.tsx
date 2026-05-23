@@ -4,10 +4,23 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Bell, Search, Download, LogOut, Menu } from 'lucide-react';
 import { useSidebar } from '@/lib/sidebar-context';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Topbar() {
   const router = useRouter();
   const { toggle } = useSidebar();
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   async function handleLogout() {
     const supabase = createClient();
@@ -43,11 +56,55 @@ export default function Topbar() {
           />
         </div>
 
-        {/* Download Report Button */}
-        <button className="hidden md:flex items-center gap-2 px-4 py-2 bg-[var(--rc-blue-800)] text-white text-sm font-medium rounded-lg hover:bg-[var(--rc-blue-700)] transition-colors">
-          <Download size={16} />
-          Descargar reporte
-        </button>
+        {/* Download Report Dropdown */}
+        <div className="relative hidden md:block" ref={dropdownRef}>
+          <button 
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--rc-blue-800)] text-white text-sm font-medium rounded-lg hover:bg-[var(--rc-blue-700)] transition-colors"
+          >
+            <Download size={16} />
+            Descargar reporte
+          </button>
+          
+          {isDropdownOpen && (
+            <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 z-50 overflow-hidden">
+              <div className="py-1">
+                {[
+                  { label: 'Recorridos Activos', tipo: 'vista_recorridos_activos', file: 'recorridos_activos.csv' },
+                  { label: 'Reporte Diario', tipo: 'vista_reporte_diario_recorridos', file: 'reporte_diario.csv' },
+                  { label: 'Alertas Pendientes', tipo: 'vista_alertas_admin_pendientes', file: 'alertas.csv' },
+                  { label: 'Estado GPS', tipo: 'vista_gps_estado_camiones', file: 'estado_gps.csv' }
+                ].map(rep => (
+                  <button
+                    key={rep.tipo}
+                    onClick={(e) => {
+                      setIsDropdownOpen(false);
+                      const btn = e.currentTarget;
+                      const originalText = btn.innerText;
+                      btn.innerText = 'Descargando...';
+                      fetch(`/api/admin/reportes?tipo=${rep.tipo}&formato=csv`)
+                        .then(res => res.blob())
+                        .then(blob => {
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = rep.file;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        })
+                        .finally(() => {
+                          btn.innerText = originalText;
+                        });
+                    }}
+                    className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hover:text-[var(--rc-blue-600)] transition-colors"
+                  >
+                    {rep.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="w-px h-6 bg-gray-200 mx-1 md:mx-2 hidden sm:block"></div>
 
