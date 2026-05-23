@@ -4,7 +4,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS } from '@/lib/constants';
-import { User, ChevronDown } from 'lucide-react';
+import { User, ChevronDown, X } from 'lucide-react';
+import { useSidebar } from '@/lib/sidebar-context';
 import sidebar from '@/images/sidebar.png';
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -115,12 +116,20 @@ const ICONS: Record<string, React.ReactNode> = {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { isOpen, close } = useSidebar();
 
   return (
-    <aside className="admin-sidebar flex flex-col bg-white border-r border-gray-100">
-      {/* Logo */}
-      <div className="flex items-center justify-center h-[var(--topbar-height)] shrink-0 px-6 mb-4">
+    <aside className={`admin-sidebar flex flex-col bg-white border-r border-gray-100 ${isOpen ? 'open' : ''}`}>
+      {/* Logo + Close (mobile) */}
+      <div className="flex items-center justify-between h-[var(--topbar-height)] shrink-0 px-6 mb-4">
         <Image src={sidebar} alt="Logo recolecta" className="h-12 w-auto object-contain" priority />
+        <button
+          onClick={close}
+          className="md:hidden p-1.5 hover:bg-gray-100 rounded-lg transition-colors text-gray-500"
+          aria-label="Cerrar menú"
+        >
+          <X size={20} />
+        </button>
       </div>
 
       {/* Navigation */}
@@ -135,6 +144,7 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              onClick={close}
               className={`
                 flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] font-medium
                 transition-all duration-200
