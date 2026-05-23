@@ -296,6 +296,21 @@ export interface ConsumoCombustible {
   actualizado_en: string;
 }
 
+export interface UbicacionActual {
+  id: string;
+  camion_id: string;
+  recorrido_id: string | null;
+  dispositivo_id: string | null;
+  fuente: FuenteUbicacion;
+  latitud: number;
+  longitud: number;
+  velocidad_kmh: number | null;
+  direccion_grados: number | null;
+  position_id: number | null;
+  timestamp_origen: string | null;
+  actualizado_en: string;
+}
+
 export interface GpsIngesta {
   id: string;
   camion_id: string | null;
