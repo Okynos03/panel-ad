@@ -1,14 +1,16 @@
 import Link from 'next/link';
-import { RecolectaLogo, GobiernoLogo } from '@/components/Logos';
+import Image from 'next/image';
+import header1 from '@/images/header1.png';
+import header2 from '@/images/header2.jpeg';
 
 export default function Navbar() {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 py-4 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm">
       <div className="flex items-center gap-8">
         <Link href="/" className="flex items-center gap-6">
-          <RecolectaLogo />
+          <Image src={header1} alt="Logo Gobierno" className="h-12 w-auto object-contain" priority />
           <div className="w-px h-10 bg-gray-200 hidden sm:block"></div>
-          <GobiernoLogo className="hidden sm:flex scale-90 origin-left" />
+          <Image src={header2} alt="Logo RecolecTA" className="h-12 w-auto object-contain" priority />
         </Link>
       </div>
 

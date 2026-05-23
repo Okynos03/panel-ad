@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS } from '@/lib/constants';
-import { RecolectaLogo } from '@/components/Logos';
 import { User, ChevronDown } from 'lucide-react';
+import sidebar from '@/images/sidebar.png';
 
 const ICONS: Record<string, React.ReactNode> = {
   dashboard: (
@@ -119,7 +120,7 @@ export default function Sidebar() {
     <aside className="admin-sidebar flex flex-col bg-white border-r border-gray-100">
       {/* Logo */}
       <div className="flex items-center justify-center h-[var(--topbar-height)] shrink-0 px-6 mb-4">
-        <RecolectaLogo className="scale-90 origin-left" />
+        <Image src={sidebar} alt="Logo recolecta" className="h-12 w-auto object-contain" priority />
       </div>
 
       {/* Navigation */}
@@ -137,10 +138,9 @@ export default function Sidebar() {
               className={`
                 flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] font-medium
                 transition-all duration-200
-                ${
-                  isActive
-                    ? 'bg-[var(--rc-blue-50)] text-[var(--rc-blue-700)] shadow-sm'
-                    : 'text-[var(--rc-slate-500)] hover:text-[var(--rc-blue-800)] hover:bg-gray-50'
+                ${isActive
+                  ? 'bg-[var(--rc-blue-50)] text-[var(--rc-blue-700)] shadow-sm'
+                  : 'text-[var(--rc-slate-500)] hover:text-[var(--rc-blue-800)] hover:bg-gray-50'
                 }
               `}
             >
