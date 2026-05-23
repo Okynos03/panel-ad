@@ -1,5 +1,6 @@
 import { Map, Truck, Clock, AlertTriangle, ChevronRight, Activity, MapPin } from 'lucide-react';
 import Link from 'next/link';
+import MapaClient from '@/components/admin/mapa/MapaClient';
 
 export default function DashboardPage() {
   return (
@@ -76,26 +77,9 @@ export default function DashboardPage() {
               Ver detalle de rutas <ChevronRight size={16} />
             </Link>
           </div>
-          <div className="bg-gray-50 relative flex-1 min-h-[400px]">
-            {/* Fake Map Grid */}
-            <div className="absolute inset-0 opacity-[0.05]" style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h40v40H0V0zm20 20h20v20H20V20zM0 20h20v20H0V20z' fill='%23000000' fill-opacity='1' fill-rule='evenodd'/%3E%3C/svg%3E")`,
-              }}></div>
-            
-            {/* Fake Map Content */}
-            <div className="absolute inset-0 flex items-center justify-center flex-col text-gray-400">
-              <Map size={48} className="mb-4 opacity-50" />
-              <p className="font-medium text-sm">Vista de Mapa</p>
-              <p className="text-xs">Integración de mapa pendiente</p>
-            </div>
-
-            {/* Fake Markers */}
-            <div className="absolute top-[30%] left-[40%] w-10 h-10 bg-[var(--rc-blue-600)]/10 rounded-full flex items-center justify-center animate-pulse">
-              <div className="w-4 h-4 bg-[var(--rc-blue-600)] rounded-full"></div>
-            </div>
-            <div className="absolute top-[60%] left-[70%] w-10 h-10 bg-[var(--rc-green-600)]/10 rounded-full flex items-center justify-center animate-pulse">
-              <div className="w-4 h-4 bg-[var(--rc-green-600)] rounded-full border-2 border-white"></div>
-            </div>
+          {/* Live map — Leaflet + Supabase Realtime */}
+          <div className="relative flex-1 min-h-[400px]">
+            <MapaClient />
           </div>
         </div>
 

@@ -19,9 +19,19 @@ export default function DataTableSkeleton({
       <div className="grid gap-4 px-4 py-3 border-b border-[var(--border)] bg-[var(--rc-slate-50)]"
         style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
       >
-        {Array.from({ length: columns }).map((_, i) => (
-          <div key={i} className="skeleton h-4 rounded" style={{ width: `${60 + Math.random() * 30}%` }} />
-        ))}
+        {Array.from({ length: columns }).map((_, i) => {
+  // Esto generará anchos diferentes para cada barra (ej: 65%, 70%, 75%...), 
+  // pero el servidor y el cliente calcularán exactamente el mismo valor.
+  const widthPercentage = 60 + ((i * 7) % 30); 
+  
+  return (
+    <div 
+      key={i} 
+      className="skeleton h-4 rounded" 
+      style={{ width: `${widthPercentage}%` }} 
+    />
+  );
+})}
       </div>
 
       {/* Table rows */}
