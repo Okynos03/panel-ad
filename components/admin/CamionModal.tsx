@@ -20,10 +20,12 @@ export default function CamionModal({ isOpen, onClose, onSave, camion }: CamionM
     consumoMaxLitrosDia: 90.00,
     capacidadCombustibleLitros: 150.00,
     observacionesGps: '',
+    rutaId: '',
   });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [rutas, setRutas] = useState<any[]>([]);
 
   useEffect(() => {
     if (camion) {
@@ -36,6 +38,7 @@ export default function CamionModal({ isOpen, onClose, onSave, camion }: CamionM
         consumoMaxLitrosDia: camion.consumo_max_litros_dia || 90.00,
         capacidadCombustibleLitros: camion.capacidad_combustible_litros || 150.00,
         observacionesGps: camion.observaciones_gps || '',
+        rutaId: camion.ruta_id || '',
       });
     } else {
       setFormData({
@@ -47,10 +50,19 @@ export default function CamionModal({ isOpen, onClose, onSave, camion }: CamionM
         consumoMaxLitrosDia: 90.00,
         capacidadCombustibleLitros: 150.00,
         observacionesGps: '',
+        rutaId: '',
       });
     }
     setError('');
   }, [camion, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch('/api/admin/rutas?activo=true&limit=100', { credentials: 'same-origin' })
+      .then(r => r.json())
+      .then(json => setRutas(json.data ?? []))
+      .catch(() => setRutas([]));
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -83,6 +95,8 @@ export default function CamionModal({ isOpen, onClose, onSave, camion }: CamionM
       } else {
         payload.truckIdExterno = parseInt(payload.truckIdExterno, 10);
       }
+
+      payload.rutaId = payload.rutaId || null;
 
       const res = await fetch(url, {
         method,
@@ -181,6 +195,26 @@ export default function CamionModal({ isOpen, onClose, onSave, camion }: CamionM
                     placeholder="Para vincular con otra BD"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="label">Ruta asignada</label>
+                <select
+                  name="rutaId"
+                  value={formData.rutaId}
+                  onChange={handleChange}
+                  className="input bg-white"
+                >
+                  <option value="">Sin ruta asignada</option>
+                  {rutas.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.route_id} — {r.nombre}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-400 mt-1">
+                  Selecciona la ruta que este camión recorrerá
+                </p>
               </div>
             </div>
 

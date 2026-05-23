@@ -61,7 +61,7 @@ export default function ColoniasClient() {
   };
 
   const toggleEstado = async (id: string, currentState: boolean) => {
-    if (!confirm(`A$A{currentState ? 'A$Desactivar' : 'A$Activar'} esta colonia?`)) return;
+    if (!confirm(`${currentState ? 'Desactivar' : 'Activar'} esta colonia?`)) return;
     
     try {
       const res = await fetch(`/api/admin/colonias/${id}`, {
@@ -86,7 +86,7 @@ export default function ColoniasClient() {
     <>
       <PageHeader
         title="Colonias"
-        description="GestiA3n del catA1logo de colonias para rutas y recolecciA3n."
+        description="Gestión del catálogo de colonias para rutas y recolección."
         actions={
           <button onClick={handleOpenCreate} className="btn-primary">
             <Plus size={18} className="mr-2" />
@@ -143,7 +143,7 @@ export default function ColoniasClient() {
                     <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
                       <MapPin size={48} className="mx-auto text-gray-300 mb-4" />
                       <p className="text-lg font-medium text-gray-900 mb-1">No se encontraron colonias</p>
-                      <p>Intenta ajustar tus filtros de bAosqueda o agrega una nueva colonia.</p>
+                      <p>Intenta ajustar tus filtros de búsqueda o agrega una nueva colonia.</p>
                     </td>
                   </tr>
                 ) : (
@@ -217,7 +217,7 @@ export default function ColoniasClient() {
 
         {totalPages > 1 && (
           <div className="p-4 border-t border-gray-100 flex items-center justify-between text-sm text-[var(--rc-slate-500)] bg-gray-50">
-            <div>PA1gina <span className="font-semibold text-gray-900">{page}</span> de <span className="font-semibold text-gray-900">{totalPages}</span></div>
+            <div>Página <span className="font-semibold text-gray-900">{page}</span> de <span className="font-semibold text-gray-900">{totalPages}</span></div>
             <div className="flex gap-2">
               <button 
                 onClick={() => setPage(p => Math.max(1, p - 1))} 

@@ -58,7 +58,7 @@ export const PATCH = withAuth(async (request, context, _user) => {
 });
 
 // DELETE /api/admin/colonias/[coloniaId]
-// Realizamos un soft delete para no afectar recorridos histA3ricos
+// Realizamos un soft delete para no afectar recorridos históricos
 export const DELETE = withAuth(async (_request, context, _user) => {
   const { coloniaId } = await context.params;
   const supabase = await createClient();

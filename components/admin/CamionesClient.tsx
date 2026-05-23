@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Edit2, Search, Filter, Truck } from 'lucide-react';
+import { Edit2, Search, Filter, Truck, Route } from 'lucide-react';
 import PageHeader from '@/components/admin/PageHeader';
 import CamionModal from './CamionModal';
 import DataTableSkeleton from './DataTableSkeleton';
@@ -107,6 +107,7 @@ export default function CamionesClient() {
                 <tr>
                   <th className="px-6 py-4">Camión</th>
                   <th className="px-6 py-4">Estado</th>
+                  <th className="px-6 py-4">Ruta</th>
                   <th className="px-6 py-4">ID Externo</th>
                   <th className="px-6 py-4">Consumo Est. (L/día)</th>
                   <th className="px-6 py-4 text-right">Acciones</th>
@@ -115,7 +116,7 @@ export default function CamionesClient() {
               <tbody className="divide-y divide-gray-100">
                 {camiones.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
                       No se encontraron camiones
                     </td>
                   </tr>
@@ -145,6 +146,26 @@ export default function CamionesClient() {
                         >
                           {camion.estado}
                         </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        {camion.rutas ? (
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ background: '#00897B' }}
+                            />
+                            <div>
+                              <span className="text-xs font-semibold text-[var(--rc-blue-800)]">
+                                {camion.rutas.route_id}
+                              </span>
+                              <span className="text-xs text-gray-400 ml-1.5">
+                                {camion.rutas.nombre}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400 italic">Sin ruta</span>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-gray-600 font-mono text-xs">
                         {camion.truck_id_externo || '-'}

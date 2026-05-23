@@ -9,7 +9,7 @@ export const GET = withAuth(async (request, _context, _user) => {
   const search = request.nextUrl.searchParams.get('search');
 
   const supabase = await createClient();
-  let query = supabase.from('camiones').select('*', { count: 'exact' });
+  let query = supabase.from('camiones').select('*, rutas(id, route_id, nombre)', { count: 'exact' });
 
   if (estado) query = query.eq('estado', estado);
   if (search) query = query.or(`clave.ilike.%${search}%,nombre.ilike.%${search}%`);
@@ -36,8 +36,9 @@ export const POST = withAuth(async (request, _context, _user) => {
       consumo_min_litros_dia: body.consumoMinLitrosDia,
       consumo_max_litros_dia: body.consumoMaxLitrosDia,
       capacidad_combustible_litros: body.capacidadCombustibleLitros,
+      ruta_id: body.rutaId || null,
     })
-    .select()
+    .select('*, rutas(id, route_id, nombre)')
     .single();
 
   if (error) return jsonError(error.message, 400);

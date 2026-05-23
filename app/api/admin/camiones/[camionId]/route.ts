@@ -8,7 +8,7 @@ export const GET = withAuth(async (_request, context, _user) => {
 
   const { data, error } = await supabase
     .from('camiones')
-    .select('*, dispositivos_gps(*)')
+    .select('*, dispositivos_gps(*), rutas(id, route_id, nombre)')
     .eq('id', camionId)
     .single();
 
@@ -31,8 +31,9 @@ export const PATCH = withAuth(async (request, context, _user) => {
   if (body.consumoMaxLitrosDia !== undefined) updates.consumo_max_litros_dia = body.consumoMaxLitrosDia;
   if (body.capacidadCombustibleLitros !== undefined) updates.capacidad_combustible_litros = body.capacidadCombustibleLitros;
   if (body.observacionesGps !== undefined) updates.observaciones_gps = body.observacionesGps;
+  if (body.rutaId !== undefined) updates.ruta_id = body.rutaId || null;
 
-  const { data, error } = await supabase.from('camiones').update(updates).eq('id', camionId).select().single();
+  const { data, error } = await supabase.from('camiones').update(updates).eq('id', camionId).select('*, rutas(id, route_id, nombre)').single();
   if (error) return jsonError(error.message, 400);
   return jsonOk(data);
 });
