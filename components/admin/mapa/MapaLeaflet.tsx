@@ -6,9 +6,13 @@ import 'leaflet/dist/leaflet.css';
 import type { UbicacionActual } from '@/lib/types/database';
 import type { GpsConnectionStatus } from '@/hooks/useRealtimeGps';
 
-// ── Default map center: Celaya, Guanajuato ─────────────────────────────────
-const CELAYA_CENTER: [number, number] = [20.5236, -100.8168];
-const DEFAULT_ZOOM = 13;
+// ── Geographic constraints: Celaya, Guanajuato ────────────────────────────
+const CELAYA_CENTER: [number, number] = [20.5223, -100.8122];
+
+const CELAYA_BOUNDS: [[number, number], [number, number]] = [
+  [20.4100, -100.9500], // SW corner
+  [20.6300, -100.6700], // NE corner
+];
 
 // ── Fix Leaflet's broken default icon in bundlers ──────────────────────────
 const ICON_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images';
@@ -59,7 +63,11 @@ export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
 
     const map = L.map(containerRef.current, {
       center: CELAYA_CENTER,
-      zoom: DEFAULT_ZOOM,
+      zoom: 13,
+      minZoom: 12,
+      maxZoom: 18,
+      maxBounds: CELAYA_BOUNDS,
+      maxBoundsViscosity: 1.0,
       zoomControl: true,
       attributionControl: true,
     });
