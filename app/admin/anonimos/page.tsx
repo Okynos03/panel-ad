@@ -1,14 +1,5 @@
-import PageHeader from '@/components/admin/PageHeader';
-import DataTableSkeleton from '@/components/admin/DataTableSkeleton';
+import AnonimosClient from '@/components/admin/AnonimosClient';
 
 export default function AnonimosPage() {
-  return (
-    <>
-      <PageHeader
-        title="Sesiones Anónimas"
-        description="Monitoreo de sesiones anónimas y actividad limitada"
-      />
-      <DataTableSkeleton columns={5} rows={8} />
-    </>
-  );
+  return <AnonimosClient />;
 }

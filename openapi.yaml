@@ -42,6 +42,11 @@ tags:
     description: Estimación y registro de consumo de combustible
   - name: Avisos
     description: Avisos generales para ciudadanos
+  - name: AnonimosPublic
+    description: >
+      Endpoints públicos consumidos por el cliente móvil para sesiones anónimas.
+      No requieren autenticación de administrador. No permiten registrar
+      colonias ni domicilios.
 
 security:
   - bearerAuth: []
@@ -942,6 +947,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/EventosAnonimosListResponse"
 
+  /admin/anonimos/estadisticas:
+    get:
+      tags: [Anonimos]
+      summary: Métricas agregadas de sesiones anónimas
+      description: >
+        Devuelve KPIs (conectados ahora, sesiones de hoy, eventos de hoy,
+        consultas anónimas), top de colonias con más conexiones anónimas,
+        distribución por tipo de evento y serie diaria de los últimos 7 días.
+        Pensado para alimentar el dashboard administrativo.
+      responses:
+        "200":
+          description: Estadísticas del modo anónimo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadisticasAnonimosResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /admin/notificaciones:
     get:
       tags: [Notificaciones]
@@ -1085,6 +1111,125 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Aviso"
+
+  /anonimos/sesion:
+    post:
+      tags: [AnonimosPublic]
+      summary: Registrar o actualizar una sesión anónima
+      description: >
+        Crea una sesión anónima identificada por session_token generado en el
+        dispositivo móvil. Si el token ya existe, refresca su ultimo_uso_en y
+        expira_en. NO permite registrar colonias ni domicilios.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrarSesionAnonimaRequest"
+      responses:
+        "200":
+          description: Sesión creada o refrescada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistrarSesionAnonimaResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /anonimos/camion:
+    get:
+      tags: [AnonimosPublic]
+      summary: Consultar ubicación del camión para un usuario anónimo
+      description: >
+        Devuelve la posición del camión SOLO si el camión se encuentra en
+        punto de proximidad de la colonia asociada a la sesión anónima.
+        Toda la lógica de visibilidad vive en la RPC obtener_camion_para_anonimo.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resultado de la consulta limitada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CamionParaAnonimoResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /anonimos/evento:
+    post:
+      tags: [AnonimosPublic]
+      summary: Registrar evento analítico anónimo
+      description: >
+        Persiste un evento de uso para análisis. Los tipos "intento_*" indican
+        que el usuario quiso usar una función restringida (registrar domicilio
+        o activar push); se registran sin habilitar la función.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrarEventoAnonimoRequest"
+      responses:
+        "200":
+          description: Evento registrado
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /anonimos/colonias-horarios:
+    get:
+      tags: [AnonimosPublic]
+      summary: Vista pública de colonias con su horario de ruta
+      description: >
+        Lista colonias activas y el horario estimado de recolección.
+        No expone domicilios, usuarios ni datos privados.
+      security: []
+      parameters:
+        - name: coloniaId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de colonias con horario público
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ColoniaHorarioPublico"
+
+  /anonimos/permisos:
+    get:
+      tags: [AnonimosPublic]
+      summary: Matriz de permisos por modo de usuario
+      description: >
+        Devuelve qué funciones están disponibles para el modo anónimo y para
+        el ciudadano registrado. La app móvil la usa para ocultar opciones.
+      security: []
+      responses:
+        "200":
+          description: Matriz de permisos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PermisoModoUsuario"
 
 components:
   securitySchemes:
@@ -2599,5 +2744,193 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Aviso"
+
+    RegistrarSesionAnonimaRequest:
+      type: object
+      required: [session_token]
+      properties:
+        session_token:
+          type: string
+          description: Identificador opaco generado en el dispositivo móvil.
+        colonia_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Colonia seleccionada por el usuario anónimo (no es domicilio).
+        plataforma:
+          type: string
+          nullable: true
+          example: android
+        app_version:
+          type: string
+          nullable: true
+        modelo_dispositivo:
+          type: string
+          nullable: true
+
+    RegistrarSesionAnonimaResponse:
+      type: object
+      properties:
+        sesion_id:
+          type: string
+          format: uuid
+
+    RegistrarEventoAnonimoRequest:
+      type: object
+      required: [session_token, tipo]
+      properties:
+        session_token:
+          type: string
+        tipo:
+          $ref: "#/components/schemas/TipoEventoAnonimo"
+        datos:
+          type: object
+          additionalProperties: true
+          default: {}
+
+    CamionParaAnonimoResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          nullable: true
+          properties:
+            puede_ver:
+              type: boolean
+            motivo:
+              type: string
+            colonia_id:
+              type: string
+              format: uuid
+              nullable: true
+            ruta_id:
+              type: string
+              format: uuid
+              nullable: true
+            recorrido_id:
+              type: string
+              format: uuid
+              nullable: true
+            camion_id:
+              type: string
+              format: uuid
+              nullable: true
+            latitud:
+              type: number
+              nullable: true
+            longitud:
+              type: number
+              nullable: true
+            velocidad_kmh:
+              type: number
+              nullable: true
+            ultima_actualizacion:
+              type: string
+              format: date-time
+              nullable: true
+            mensaje:
+              type: string
+
+    ColoniaHorarioPublico:
+      type: object
+      properties:
+        colonia_id:
+          type: string
+          format: uuid
+        colonia:
+          type: string
+        ruta_id:
+          type: string
+          format: uuid
+        route_id:
+          type: string
+        ruta:
+          type: string
+        horario_estimado:
+          type: string
+          nullable: true
+        hora_inicio_estimada:
+          type: string
+          nullable: true
+        hora_fin_estimada:
+          type: string
+          nullable: true
+
+    PermisoModoUsuario:
+      type: object
+      properties:
+        modo_usuario:
+          type: string
+          enum: [anonimo, ciudadano_registrado]
+        puede_registrar_domicilio:
+          type: boolean
+        puede_guardar_multiples_domicilios:
+          type: boolean
+        puede_recibir_notificaciones_push:
+          type: boolean
+        puede_configurar_alertas_domicilio:
+          type: boolean
+        puede_reportar_incidencias:
+          type: boolean
+        puede_ver_horarios_publicos:
+          type: boolean
+        puede_ver_avisos_publicos:
+          type: boolean
+        puede_ver_guia_separacion:
+          type: boolean
+        puede_ver_camion_solo_en_colonia:
+          type: boolean
+
+    EstadisticasAnonimosResponse:
+      type: object
+      properties:
+        kpis:
+          type: object
+          properties:
+            conectados_ahora:
+              type: integer
+              description: Sesiones activas con ultimo_uso_en en los últimos 5 minutos.
+            sesiones_hoy:
+              type: integer
+            eventos_hoy:
+              type: integer
+            reportes_anonimos:
+              type: integer
+              description: Consultas (camión/horario/aviso/colonia) en 7 días.
+            total_sesiones_7d:
+              type: integer
+        top_colonias:
+          type: array
+          items:
+            type: object
+            properties:
+              colonia_id:
+                type: string
+                format: uuid
+              colonia:
+                type: string
+              total:
+                type: integer
+        distribucion_eventos:
+          type: array
+          items:
+            type: object
+            properties:
+              tipo:
+                $ref: "#/components/schemas/TipoEventoAnonimo"
+              total:
+                type: integer
+        serie_diaria:
+          type: array
+          items:
+            type: object
+            properties:
+              fecha:
+                type: string
+                format: date
+              sesiones:
+                type: integer
+              eventos:
+                type: integer
         pagination:
           $ref: "#/components/schemas/Pagination"

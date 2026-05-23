@@ -3,7 +3,9 @@
     "allow": [
       "Bash(Test-Path *)",
       "PowerShell(New-Item *)",
-      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\Joshua\\\\Desktop\\\\HackOnLinces\\\\panel-admin\\\\app\\\\admin\" -Recurse -Filter \"page.tsx\" | Select-Object FullName | ForEach-Object { $_.FullName })"
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\Joshua\\\\Desktop\\\\HackOnLinces\\\\panel-admin\\\\app\\\\admin\" -Recurse -Filter \"page.tsx\" | Select-Object FullName | ForEach-Object { $_.FullName })",
+      "Bash(pnpm add *)",
+      "Bash(npx tsc *)"
     ]
   }
 }
