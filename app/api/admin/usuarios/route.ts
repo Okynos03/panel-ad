@@ -12,7 +12,7 @@ export const GET = withAuth(async (request, _context, _user) => {
 
   const supabase = await createClient();
 
-  let query = supabase.from('perfiles').select('*', { count: 'exact' });
+  let query = supabase.from('perfiles').select('*, choferes_camiones(camion_id, activo)', { count: 'exact' });
 
   if (rol) query = query.eq('rol', rol);
   if (activo !== null && activo !== undefined) query = query.eq('activo', activo === 'true');
@@ -33,7 +33,7 @@ export const GET = withAuth(async (request, _context, _user) => {
 // POST /api/admin/usuarios
 export const POST = withAuth(async (request, _context, _user) => {
   const body = await request.json();
-  const { nombre, apellidos, correo, telefono, rol, password, activo } = body;
+  const { nombre, apellidos, correo, telefono, rol, password, activo, camion_id } = body;
 
   if (!nombre || !correo || !rol || !password) {
     return jsonError('nombre, correo, rol y password son requeridos', 400);
@@ -79,6 +79,21 @@ export const POST = withAuth(async (request, _context, _user) => {
     if (profileError) {
       // Rollback logic could go here
       return jsonError(`Usuario creado pero falló el perfil: ${profileError.message}`, 500);
+    }
+
+    // 3. Assign truck if role is chofer and camion_id is provided
+    if (rol === 'chofer' && camion_id) {
+      const { error: asignacionError } = await adminClient
+        .from('choferes_camiones')
+        .insert({
+          chofer_id: userId,
+          camion_id: camion_id,
+          activo: true
+        });
+        
+      if (asignacionError) {
+        console.error('Error assigning truck:', asignacionError);
+      }
     }
 
     return jsonCreated(profileData);

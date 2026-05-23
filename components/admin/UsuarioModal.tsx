@@ -11,6 +11,7 @@ interface UsuarioModalProps {
 }
 
 export default function UsuarioModal({ isOpen, onClose, onSave, user }: UsuarioModalProps) {
+  const [camiones, setCamiones] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     nombre: '',
     apellidos: '',
@@ -19,13 +20,30 @@ export default function UsuarioModal({ isOpen, onClose, onSave, user }: UsuarioM
     rol: 'chofer',
     password: '',
     activo: true,
+    camion_id: '',
   });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const fetchCamiones = async () => {
+      try {
+        const res = await fetch('/api/admin/camiones?limit=100');
+        const json = await res.json();
+        if (res.ok && json.data) setCamiones(json.data);
+      } catch (err) {
+        console.error('Error fetching camiones', err);
+      }
+    };
+    if (isOpen) fetchCamiones();
+  }, [isOpen]);
+
+  useEffect(() => {
     if (user) {
+      // Buscar si el usuario tiene un camión activo asignado
+      const activeAsignacion = user.choferes_camiones?.find((c: any) => c.activo);
+      
       setFormData({
         nombre: user.nombre || '',
         apellidos: user.apellidos || '',
@@ -34,6 +52,7 @@ export default function UsuarioModal({ isOpen, onClose, onSave, user }: UsuarioM
         rol: user.rol || 'chofer',
         password: '', // Blank by default when editing
         activo: user.activo ?? true,
+        camion_id: activeAsignacion ? activeAsignacion.camion_id : '',
       });
     } else {
       setFormData({
@@ -44,6 +63,7 @@ export default function UsuarioModal({ isOpen, onClose, onSave, user }: UsuarioM
         rol: 'chofer',
         password: '',
         activo: true,
+        camion_id: '',
       });
     }
     setError('');
@@ -176,6 +196,25 @@ export default function UsuarioModal({ isOpen, onClose, onSave, user }: UsuarioM
                   <option value="ciudadano">Ciudadano</option>
                 </select>
               </div>
+
+              {formData.rol === 'chofer' && (
+                <div className="col-span-2 md:col-span-1">
+                  <label className="label">Camión Asignado</label>
+                  <select
+                    name="camion_id"
+                    value={formData.camion_id}
+                    onChange={handleChange}
+                    className="input bg-white"
+                  >
+                    <option value="">Sin asignar</option>
+                    {camiones.map((camion: any) => (
+                      <option key={camion.id} value={camion.id}>
+                        {camion.clave} - {camion.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="label">Estado</label>
