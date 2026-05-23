@@ -481,6 +481,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/Camion"
 
+  /camiones/gps:
+    post:
+      tags: [GPS]
+      summary: Registrar ubicación enviada por camión o prototipo ESP32
+      description: >
+        Recibe coordenadas desde el GPS del camión, app del chofer o prototipo ESP32.
+        Este endpoint no requiere sesión de administrador; debe protegerse con una API key
+        del dispositivo.
+      security:
+        - deviceApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CamionGpsRequest"
+      responses:
+        "201":
+          description: Ubicación GPS registrada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /admin/gps/estado:
     get:
       tags: [GPS]
@@ -1098,6 +1126,11 @@ components:
       schema:
         type: string
         format: uuid
+
+    DeviceApiKey:
+      type: apiKey
+      in: header
+      name: x-device-key
 
     RecorridoIdPath:
       name: recorridoId
@@ -1797,6 +1830,54 @@ components:
             $ref: "#/components/schemas/Camion"
         pagination:
           $ref: "#/components/schemas/Pagination"
+
+    CamionGpsRequest:
+      type: object
+      required: [camionId, fuente, latitud, longitud]
+      properties:
+        camionId:
+          type: string
+          format: uuid
+        recorridoId:
+          type: string
+          format: uuid
+          nullable: true
+        dispositivoId:
+          type: string
+          format: uuid
+          nullable: true
+        fuente:
+          $ref: "#/components/schemas/FuenteUbicacion"
+        positionId:
+          type: integer
+          nullable: true
+          example: 4
+        latitud:
+          type: number
+          example: 20.5212
+        longitud:
+          type: number
+          example: -100.8175
+        velocidadKmh:
+          type: number
+          example: 15.2
+        direccionGrados:
+          type: number
+          nullable: true
+          example: 180
+        satelites:
+          type: integer
+          example: 7
+        altitud:
+          type: number
+          example: 1750.2
+        timestampOrigen:
+          type: string
+          format: date-time
+          nullable: true
+        payloadRaw:
+          type: object
+          nullable: true
 
     GpsEstado:
       type: object
