@@ -5,6 +5,8 @@ import { Search, Filter, Eye, CheckCircle, XCircle } from 'lucide-react';
 import PageHeader from '@/components/admin/PageHeader';
 import DataTableSkeleton from './DataTableSkeleton';
 
+import AlertaModal from './AlertaModal';
+
 const TIPO_LABELS: Record<string, { label: string; color: string }> = {
   gps_desconectado: { label: 'GPS Desconectado', color: 'bg-red-100 text-red-800' },
   gps_estatico: { label: 'GPS Estático', color: 'bg-amber-100 text-amber-800' },
@@ -31,6 +33,8 @@ export default function AlertasClient() {
   const [tipoFilter, setTipoFilter] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [selectedAlerta, setSelectedAlerta] = useState<any>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchAlertas = async () => {
     setLoading(true);
@@ -65,9 +69,23 @@ export default function AlertasClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ estado: nuevoEstado }),
       });
-      if (res.ok) fetchAlertas();
+      if (res.ok) {
+        fetchAlertas();
+        if (selectedAlerta && selectedAlerta.id === alertaId) {
+          setSelectedAlerta({ ...selectedAlerta, estado: nuevoEstado });
+        }
+      }
     } catch (error) {
       console.error(error);
+    }
+  };
+
+  const handleOpenDetalle = (alerta: any) => {
+    setSelectedAlerta(alerta);
+    setIsModalOpen(true);
+    // Si la alerta es nueva, automáticamente la marcamos como vista al abrir el detalle
+    if (alerta.estado === 'nueva') {
+      updateEstado(alerta.id, 'vista');
     }
   };
 
@@ -147,8 +165,8 @@ export default function AlertasClient() {
                     const estadoInfo = ESTADO_LABELS[alerta.estado] || ESTADO_LABELS.nueva;
                     return (
                       <tr key={alerta.id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4">
-                          <div className="font-medium text-[var(--rc-blue-800)]">{alerta.titulo}</div>
+                        <td className="px-6 py-4 cursor-pointer" onClick={() => handleOpenDetalle(alerta)}>
+                          <div className="font-medium text-[var(--rc-blue-800)] hover:underline">{alerta.titulo}</div>
                           <div className="text-xs text-[var(--rc-slate-500)] mt-0.5 max-w-xs truncate">{alerta.mensaje}</div>
                         </td>
                         <td className="px-6 py-4">
@@ -166,15 +184,13 @@ export default function AlertasClient() {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            {alerta.estado === 'nueva' && (
-                              <button
-                                onClick={() => updateEstado(alerta.id, 'vista')}
-                                className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                title="Marcar como vista"
-                              >
-                                <Eye size={16} />
-                              </button>
-                            )}
+                            <button
+                              onClick={() => handleOpenDetalle(alerta)}
+                              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="Ver detalle"
+                            >
+                              <Eye size={16} />
+                            </button>
                             {(alerta.estado === 'nueva' || alerta.estado === 'vista' || alerta.estado === 'en_revision') && (
                               <button
                                 onClick={() => updateEstado(alerta.id, 'resuelta')}
@@ -212,6 +228,13 @@ export default function AlertasClient() {
           </div>
         </div>
       </div>
+
+      <AlertaModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        alerta={selectedAlerta}
+        onUpdateEstado={updateEstado}
+      />
     </>
   );
 }
