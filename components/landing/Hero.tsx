@@ -6,11 +6,11 @@ export default function Hero() {
     <div className="bg-white min-h-screen pt-28 pb-0 overflow-hidden flex flex-col">
       {/* Top Hero Section */}
       <section className="relative w-full max-w-7xl mx-auto px-6 lg:px-8 flex flex-col lg:flex-row items-center justify-between gap-12 pt-10 pb-20">
-        
+
         {/* Left Content */}
         <div className="flex-1 text-left relative z-10 max-w-2xl">
           <h1 className="text-5xl lg:text-[4rem] leading-[1.1] font-bold text-[var(--rc-blue-800)] tracking-tight mb-6">
-            Conoce la recolección en tiempo real en <span className="text-[var(--rc-wine-600)]">Celaya</span>
+            <span className="text-[var(--rc-wine-600)]">Por un Celaya más limpio </span>Conoce la recolección en tiempo real
           </h1>
           <p className="text-lg text-[var(--rc-slate-500)] mb-10 max-w-lg leading-relaxed font-medium">
             Ubica el camión recolector en tiempo real, recibe avisos importantes y consulta cómo separar tus residuos correctamente.
@@ -47,7 +47,7 @@ export default function Hero() {
         <div className="flex-1 relative flex justify-center lg:justify-end">
           {/* Decorative background shape */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-[var(--rc-green-50)] rounded-full blur-3xl -z-10 opacity-70"></div>
-          
+
           <div className="relative flex gap-6 rotate-[-5deg] hover:rotate-0 transition-transform duration-700 ease-out">
             {/* Phone 1 */}
             <div className="w-[280px] h-[580px] bg-white rounded-[40px] shadow-2xl border-[8px] border-black overflow-hidden relative z-20">
@@ -58,7 +58,7 @@ export default function Hero() {
                   <div className="absolute inset-0 bg-blue-50/50"></div>
                   {/* Fake map line */}
                   <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M50 50 L100 120 L200 90" stroke="var(--rc-blue-500)" strokeWidth="4" fill="none" strokeDasharray="6 6"/>
+                    <path d="M50 50 L100 120 L200 90" stroke="var(--rc-blue-500)" strokeWidth="4" fill="none" strokeDasharray="6 6" />
                   </svg>
                 </div>
                 <div className="bg-white p-4 rounded-2xl shadow-sm mb-4">
@@ -103,7 +103,7 @@ export default function Hero() {
           <h2 className="text-3xl font-bold text-[var(--rc-blue-800)] mb-12">
             ¿Qué es Recolec<span className="text-[var(--rc-green-600)]">TA</span> Celaya?
           </h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Card 1 */}
             <div className="bg-white border border-gray-100 p-8 rounded-2xl shadow-sm text-left hover:shadow-md transition-shadow">

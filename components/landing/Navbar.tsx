@@ -33,12 +33,7 @@ export default function Navbar() {
       </div>
 
       <div className="flex items-center gap-4">
-        <Link
-          href="/login"
-          className="px-5 py-2 text-sm font-semibold text-[var(--rc-blue-600)] border-2 border-[var(--rc-blue-600)] rounded-full hover:bg-[var(--rc-blue-50)] transition-all duration-200"
-        >
-          Iniciar sesión
-        </Link>
+
       </div>
     </nav>
   );
