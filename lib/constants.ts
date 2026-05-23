@@ -19,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'GPS', href: '/admin/gps', icon: 'gps' },
   { label: 'Alertas', href: '/admin/alertas', icon: 'alertas' },
   { label: 'Reportes Chofer', href: '/admin/reportes-chofer', icon: 'reportes' },
+  { label: 'Rep. Ciudadanos', href: '/admin/reportes-ciudadanos', icon: 'reportes' },
   { label: 'Ciudadanos', href: '/admin/ciudadanos', icon: 'ciudadanos' },
   { label: 'Anónimos', href: '/admin/anonimos', icon: 'anonimos' },
   { label: 'Notificaciones', href: '/admin/notificaciones', icon: 'notificaciones' },
