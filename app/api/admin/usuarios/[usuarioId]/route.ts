@@ -24,9 +24,23 @@ export const PATCH = withAuth(async (request, context, _user) => {
   const body = await request.json();
   const supabase = await createClient();
 
+  // Si hay password, lo actualizamos vía Admin Client
+  if (body.password) {
+    const { createAdminClient } = await import('@/lib/supabase/admin');
+    const adminClient = createAdminClient();
+    const { error: authError } = await adminClient.auth.admin.updateUserById(usuarioId, {
+      password: body.password
+    });
+    if (authError) return jsonError(`Error actualizando contraseña: ${authError.message}`, 400);
+    
+    // Lo removemos del body para que no intente guardarlo en la tabla perfiles
+    delete body.password;
+  }
+
+  // Update perfiles table
   const { data, error } = await supabase
     .from('perfiles')
-    .update(body)
+    .update({ ...body, actualizado_en: new Date().toISOString() })
     .eq('id', usuarioId)
     .select()
     .single();

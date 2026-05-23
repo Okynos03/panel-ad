@@ -35,20 +35,55 @@ export const POST = withAuth(async (request, _context, _user) => {
   const body = await request.json();
   const { nombre, apellidos, correo, telefono, rol, password, activo } = body;
 
-  if (!nombre || !correo || !rol) {
-    return jsonError('nombre, correo y rol son requeridos', 400);
+  if (!nombre || !correo || !rol || !password) {
+    return jsonError('nombre, correo, rol y password son requeridos', 400);
   }
 
-  // TODO: Use createAdminClient() with service role to create auth user
-  // then insert profile in perfiles table
+  try {
+    const { createAdminClient } = await import('@/lib/supabase/admin');
+    const adminClient = createAdminClient();
 
-  return jsonCreated({
-    id: 'TODO',
-    nombre,
-    apellidos,
-    correo,
-    telefono,
-    rol,
-    activo: activo ?? true,
-  });
+    // 1. Create auth user
+    const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
+      email: correo,
+      password: password,
+      email_confirm: true,
+      user_metadata: {
+        nombre,
+        apellidos,
+      }
+    });
+
+    if (authError) {
+      return jsonError(`Error creando autenticación: ${authError.message}`, 400);
+    }
+
+    const userId = authData.user.id;
+
+    // 2. Upsert profile in perfiles table
+    const profileData = {
+      id: userId,
+      nombre,
+      apellidos: apellidos || null,
+      correo,
+      telefono: telefono || null,
+      rol,
+      activo: activo ?? true,
+      actualizado_en: new Date().toISOString()
+    };
+
+    const { error: profileError } = await adminClient
+      .from('perfiles')
+      .upsert(profileData);
+
+    if (profileError) {
+      // Rollback logic could go here
+      return jsonError(`Usuario creado pero falló el perfil: ${profileError.message}`, 500);
+    }
+
+    return jsonCreated(profileData);
+  } catch (error: any) {
+    console.error('Create User Error:', error);
+    return jsonError('Error interno del servidor', 500);
+  }
 });

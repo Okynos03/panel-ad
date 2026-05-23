@@ -1,22 +1,5 @@
-import PageHeader from '@/components/admin/PageHeader';
-import DataTableSkeleton from '@/components/admin/DataTableSkeleton';
+import UsuariosClient from '@/components/admin/UsuariosClient';
 
 export default function UsuariosPage() {
-  return (
-    <>
-      <PageHeader
-        title="Usuarios"
-        description="Administradores, choferes y ciudadanos registrados"
-        actions={
-          <button className="btn-primary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14" /><path d="M5 12h14" />
-            </svg>
-            Nuevo usuario
-          </button>
-        }
-      />
-      <DataTableSkeleton columns={6} rows={10} />
-    </>
-  );
+  return <UsuariosClient />;
 }
