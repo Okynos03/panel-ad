@@ -17,7 +17,7 @@ export default function Topbar() {
   }
 
   return (
-    <header className="h-[var(--topbar-height)] px-4 md:px-8 flex items-center justify-between bg-white border-b border-gray-100 shrink-0">
+    <header className="admin-topbar h-[var(--topbar-height)] px-4 md:px-8 flex items-center justify-between bg-white border-b border-gray-100 shrink-0">
       <div className="flex items-center gap-3">
         {/* Hamburger — visible only on mobile */}
         <button
@@ -36,9 +36,9 @@ export default function Topbar() {
         {/* Search Bar */}
         <div className="relative hidden md:flex items-center">
           <Search className="absolute left-3 text-gray-400" size={18} />
-          <input 
-            type="text" 
-            placeholder="Buscar rutas, camiones o personal" 
+          <input
+            type="text"
+            placeholder="Buscar rutas, camiones o personal"
             className="pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--rc-blue-500)] focus:border-transparent w-[300px] transition-all"
           />
         </div>
