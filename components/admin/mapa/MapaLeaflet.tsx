@@ -25,6 +25,11 @@ type RutaMapa = {
   ruta_posiciones: RutaPosicion[];
 };
 
+// ── Active trip states (enum estado_recorrido) ────────────────────────────
+// Valid enum values: unset | programado | en_ruta | pausado | finalizado | cancelado
+// Only 'en_ruta' and 'pausado' represent currently operational trips.
+const ESTADOS_RECORRIDO_ACTIVO = ['en_ruta', 'pausado'] as const;
+
 // ── Geographic constraints: Celaya, Guanajuato ────────────────────────────
 const CELAYA_CENTER: [number, number] = [20.5223, -100.8122];
 
@@ -108,34 +113,60 @@ export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
     };
   }, []);
 
-  // ── Fetch active routes once on mount (no polling, no Realtime needed) ──
+  // ── Fetch routes for active trips only (once on mount, no polling) ───────
+  // Opción A: two-step query — safest, avoids complex relational joins
   useEffect(() => {
     const supabase = createClient();
-    supabase
-      .from('rutas')
-      .select(`
-        id,
-        route_id,
-        nombre,
-        color_mapa,
-        ruta_posiciones (
+
+    const cargarRutasDeRecorridosActivos = async () => {
+      // Step 1: collect unique ruta_ids from active recorridos
+      const { data: recorridos, error: errRecorridos } = await supabase
+        .from('recorridos')
+        .select('ruta_id')
+        .in('estado', [...ESTADOS_RECORRIDO_ACTIVO])
+        .not('ruta_id', 'is', null);
+
+      if (errRecorridos) {
+        console.error('Error cargando rutas con recorridos activos:', errRecorridos.message);
+        return;
+      }
+
+      // No active trips → leave rutas empty, map still works
+      if (!recorridos || recorridos.length === 0) return;
+
+      // Deduplicate: several recorridos may share the same ruta_id
+      const rutaIds = [
+        ...new Set(recorridos.map((r) => r.ruta_id as string)),
+      ];
+
+      // Step 2: fetch those routes with their ordered checkpoints
+      const { data: rutasData, error: errRutas } = await supabase
+        .from('rutas')
+        .select(`
           id,
-          ruta_id,
-          position_id,
-          latitud,
-          longitud,
-          descripcion
-        )
-      `)
-      .eq('activo', true)
-      .eq('estado', 'activa')
-      .then(({ data, error }) => {
-        if (error) {
-          console.error('Error cargando rutas del mapa:', error.message);
-          return;
-        }
-        setRutas((data as RutaMapa[]) ?? []);
-      });
+          route_id,
+          nombre,
+          color_mapa,
+          ruta_posiciones (
+            id,
+            ruta_id,
+            position_id,
+            latitud,
+            longitud,
+            descripcion
+          )
+        `)
+        .in('id', rutaIds);
+
+      if (errRutas) {
+        console.error('Error cargando rutas con recorridos activos:', errRutas.message);
+        return;
+      }
+
+      setRutas((rutasData as RutaMapa[]) ?? []);
+    };
+
+    cargarRutasDeRecorridosActivos();
   }, []); // once on mount
 
   // ── Draw / redraw polylines whenever rutas loads ───────────────────────
