@@ -26,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Notificaciones', href: '/admin/notificaciones', icon: 'notificaciones' },
   { label: 'Combustible', href: '/admin/combustible', icon: 'combustible' },
   { label: 'Avisos', href: '/admin/avisos', icon: 'avisos' },
+  { label: 'API Docs', href: '/admin/openapi', icon: 'gps' },
 ];
 
 // ============================================================
