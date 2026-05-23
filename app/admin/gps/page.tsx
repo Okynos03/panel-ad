@@ -32,7 +32,6 @@ export default function GpsPage() {
       <PageHeader
         title="GPS"
         description="Estado de dispositivos GPS por camión"
-        count={GPS_ESTADO.length}
       />
 
       {/* Summary */}

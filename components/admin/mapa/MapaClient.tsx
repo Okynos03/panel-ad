@@ -12,7 +12,7 @@
  */
 
 import dynamic from 'next/dynamic';
-import { useRealtimeGps } from '@/hooks/useRealtimeGps';
+import { useGpsCarrito } from '@/hooks/useGpsCarrito';
 
 // Leaflet sólo puede correr en el cliente — ssr: false lo garantiza.
 // La opción `ssr: false` sólo funciona en Client Components (este archivo).
@@ -30,7 +30,7 @@ const DynamicMapaLeaflet = dynamic(
 );
 
 export default function MapaClient() {
-  const { ubicaciones, status } = useRealtimeGps();
+  const { ubicaciones, status } = useGpsCarrito();
 
   return (
     <DynamicMapaLeaflet

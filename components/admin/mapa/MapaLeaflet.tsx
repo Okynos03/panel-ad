@@ -5,32 +5,18 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { createClient } from '@/lib/supabase/client';
 import type { UbicacionActual } from '@/lib/types/database';
-import type { GpsConnectionStatus } from '@/hooks/useRealtimeGps';
+import type { GpsConnectionStatus } from '@/hooks/useGpsCarrito';
 
-// ── Route types (map-layer projection, not full DB types) ──────────────────
-type RutaPosicion = {
+// ── Trail point from gps_carrito ───────────────────────────────────────────
+type TrailPoint = {
   id: string;
-  ruta_id: string;
-  position_id: number;
-  latitud: number;
-  longitud: number;
-  descripcion?: string | null;
+  lat: number;
+  lng: number;
+  camion_id: string | null;
+  creado_en: string;
 };
 
-type RutaMapa = {
-  id: string;
-  route_id: string;
-  nombre: string;
-  color_mapa?: string | null;
-  ruta_posiciones: RutaPosicion[];
-};
-
-// ── Active trip states (enum estado_recorrido) ────────────────────────────
-// Valid enum values: unset | programado | en_ruta | pausado | finalizado | cancelado
-// Only 'en_ruta' and 'pausado' represent currently operational trips.
-const ESTADOS_RECORRIDO_ACTIVO = ['en_ruta', 'pausado'] as const;
-
-// ── Operational status display labels ─────────────────────────────────────
+// ── Operational status display labels ────────────────────────────────────
 const ESTADO_LABEL: Record<string, string> = {
   en_ruta:    'Operando',
   pausado:    'Pausado',
@@ -42,23 +28,29 @@ const ESTADO_LABEL: Record<string, string> = {
 // GPS is considered stale after 5 minutes without an update
 const STALE_GPS_MS = 5 * 60 * 1000;
 
+// Trail window: draw last 6 hours of movement, max 500 rows to limit data transfer
+const TRAIL_HOURS    = 6;
+const TRAIL_MAX_ROWS = 500;
+// Polling interval for trail updates (ms)
+const POLL_TRAIL_MS  = 15_000;
+
+// Polyline color palette — one colour per camion_id (cycles)
+const TRAIL_COLORS = ['#0f2a71', '#00897b', '#7a1528', '#f59e0b', '#6366f1', '#0ea5e9'];
+
 // ── Geographic constraints: Celaya, Guanajuato ────────────────────────────
 const CELAYA_CENTER: [number, number] = [20.5223, -100.8122];
-
 const CELAYA_BOUNDS: [[number, number], [number, number]] = [
-  [20.4100, -100.9500], // SW corner
-  [20.6300, -100.6700], // NE corner
+  [20.4100, -100.9500],
+  [20.6300, -100.6700],
 ];
 
-// ── Fix Leaflet's broken default icon in bundlers ──────────────────────────
-const ICON_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images';
-
+// ── Truck marker icon ──────────────────────────────────────────────────────
 function buildTruckIcon(estado: string | undefined, stale: boolean): L.DivIcon {
   const color =
-    stale              ? '#94a3b8' : // gray   — no recent GPS signal
-    estado === 'en_ruta' ? '#10b981' : // green  — operating
-    estado === 'pausado' ? '#f59e0b' : // amber  — paused
-    '#64748b';                         // slate  — other / unknown
+    stale                 ? '#94a3b8' :
+    estado === 'en_ruta'  ? '#10b981' :
+    estado === 'pausado'  ? '#f59e0b' :
+    '#64748b';
 
   return L.divIcon({
     html: `<div style="
@@ -81,14 +73,10 @@ function buildPopup(
   recorridoEstado: string | undefined,
 ): string {
   const hora = new Date(u.actualizado_en).toLocaleTimeString('es-MX', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
   const stale = Date.now() - new Date(u.actualizado_en).getTime() > STALE_GPS_MS;
-  const estadoLabel = recorridoEstado
-    ? (ESTADO_LABEL[recorridoEstado] ?? recorridoEstado)
-    : null;
+  const estadoLabel = recorridoEstado ? (ESTADO_LABEL[recorridoEstado] ?? recorridoEstado) : null;
   const estadoColor =
     recorridoEstado === 'en_ruta' ? '#059669' :
     recorridoEstado === 'pausado' ? '#d97706' :
@@ -96,7 +84,7 @@ function buildPopup(
 
   return `
     <div style="font-family:system-ui,sans-serif;font-size:12px;min-width:175px;line-height:1.7">
-      <div style="font-weight:700;font-size:13px;margin-bottom:2px">🚛 ${camionClave ?? 'Camión'}</div>
+      <div style="font-weight:700;font-size:13px;margin-bottom:2px">🚛 ${camionClave ?? 'Carrito GPS'}</div>
       ${estadoLabel
         ? `<div>Estado: <b style="color:${estadoColor}">${estadoLabel}</b></div>`
         : ''}
@@ -120,17 +108,17 @@ interface MapaLeafletProps {
 
 export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  // Keyed by ubicacion.id → Marker instance
-  const markersRef = useRef<Map<string, L.Marker>>(new Map());
-  // Route polylines — cleared/redrawn when rutas state changes
+  const mapRef       = useRef<L.Map | null>(null);
+  const markersRef   = useRef<Map<string, L.Marker>>(new Map());
   const polylinesRef = useRef<L.Polyline[]>([]);
-  const [rutas, setRutas] = useState<RutaMapa[]>([]);
-  // Lookup maps loaded once — trigger marker re-render when populated
-  const [camionesMap,   setCamionesMap]   = useState<Record<string, string>>({});  // camion_id → clave
-  const [recorridosMap, setRecorridosMap] = useState<Record<string, string>>({}); // camion_id → estado
 
-  // ── Initialize map (once) ──────────────────────────────────────────────
+  const [trails,        setTrails]        = useState<TrailPoint[]>([]);
+  // 'none'=sin datos, 'stale'=datos históricos (fallback), 'live'=datos recientes
+  const [mapDataStatus, setMapDataStatus] = useState<'none' | 'stale' | 'live'>('none');
+  const [camionesMap,   setCamionesMap]   = useState<Record<string, string>>({});
+  const [recorridosMap, setRecorridosMap] = useState<Record<string, string>>({});
+
+  // ── Initialize map (once) ─────────────────────────────────────────────
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -159,137 +147,185 @@ export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
     };
   }, []);
 
-  // ── Fetch routes for active trips only (once on mount, no polling) ───────
-  // Opción A: two-step query — safest, avoids complex relational joins
+  // ── Load lookup data once (camiones + recorridos for popup labels) ───
   useEffect(() => {
     const supabase = createClient();
+    let mounted = true;
 
-    const cargarRutasDeRecorridosActivos = async () => {
-      // Step 1: get all active recorridos — no ruta_id filter here so we
-      // capture trucks without an assigned route too (for status display).
-      const { data: recorridos, error: errRecorridos } = await supabase
-        .from('recorridos')
-        .select('ruta_id, camion_id, estado')
-        .in('estado', [...ESTADOS_RECORRIDO_ACTIVO]);
-
-      if (errRecorridos) {
-        console.error('Error cargando rutas con recorridos activos:', errRecorridos.message);
-        return;
-      }
-
-      // Build camion_id → estado map for popup status display
-      const recMap: Record<string, string> = {};
-      (recorridos ?? []).forEach((r) => {
-        if (r.camion_id) recMap[r.camion_id] = r.estado;
-      });
-      setRecorridosMap(recMap);
-
-      // Also load truck names for the popup header
-      const { data: camionesData, error: errCamiones } = await supabase
+    const cargarLookups = async () => {
+      const { data: camionesData } = await supabase
         .from('camiones')
         .select('id, clave');
-      if (!errCamiones) {
-        const camMap: Record<string, string> = {};
-        (camionesData ?? []).forEach((c) => { camMap[c.id] = c.clave; });
-        setCamionesMap(camMap);
+      if (mounted && camionesData) {
+        const m: Record<string, string> = {};
+        camionesData.forEach((c) => { m[c.id] = c.clave; });
+        setCamionesMap(m);
       }
 
-      // No active trips with routes → leave rutas empty, map still works
-      if (!recorridos || recorridos.length === 0) return;
-
-      // Deduplicate ruta_ids (only those that exist) for polyline drawing
-      const rutaIds = [
-        ...new Set(
-          recorridos
-            .filter((r) => r.ruta_id != null)
-            .map((r) => r.ruta_id as string)
-        ),
-      ];
-
-      if (rutaIds.length === 0) return;
-
-      // Step 2: fetch those routes with their ordered checkpoints
-      const { data: rutasData, error: errRutas } = await supabase
-        .from('rutas')
-        .select(`
-          id,
-          route_id,
-          nombre,
-          color_mapa,
-          ruta_posiciones (
-            id,
-            ruta_id,
-            position_id,
-            latitud,
-            longitud,
-            descripcion
-          )
-        `)
-        .in('id', rutaIds);
-
-      if (errRutas) {
-        console.error('Error cargando rutas con recorridos activos:', errRutas.message);
-        return;
+      const { data: recorridos } = await supabase
+        .from('recorridos')
+        .select('camion_id, estado')
+        .in('estado', ['en_ruta', 'pausado', 'programado']);
+      if (mounted && recorridos) {
+        const m: Record<string, string> = {};
+        recorridos.forEach((r) => { if (r.camion_id) m[r.camion_id] = r.estado; });
+        setRecorridosMap(m);
       }
-
-      setRutas((rutasData as RutaMapa[]) ?? []);
     };
 
-    cargarRutasDeRecorridosActivos();
-  }, []); // once on mount
+    cargarLookups();
+    return () => { mounted = false; };
+  }, []);
 
-  // ── Draw / redraw polylines whenever rutas loads ───────────────────────
-  // Map init (above) is synchronous; routes resolve async — map is always
-  // ready by the time this effect fires with real data.
+  // ── Poll gps_carrito trails every POLL_TRAIL_MS ───────────────────────
+  // Usa /api/admin/gps-carrito (createAdminClient) para evitar bloqueos RLS.
+  // Fallback: si no hay datos en las últimas TRAIL_HOURS h, carga el historial
+  // más reciente disponible y marca mapDataStatus='stale'.
+  useEffect(() => {
+    let mounted = true;
+
+    const cargarTrail = async () => {
+      const desde = new Date(Date.now() - TRAIL_HOURS * 60 * 60 * 1000).toISOString();
+
+      // ── Intento 1: últimas 6 horas ─────────────────────────────────
+      let res  = await fetch(
+        `/api/admin/gps-carrito?todos=true&desde=${encodeURIComponent(desde)}&limit=${TRAIL_MAX_ROWS}`,
+        { credentials: 'same-origin' },
+      );
+      let json = await res.json();
+      let rows = (json.data ?? []) as TrailPoint[];
+      let usedFallback = false;
+
+      // ── Intento 2: sin filtro de tiempo (últimos disponibles) ──────
+      if (rows.length === 0) {
+        res  = await fetch(
+          `/api/admin/gps-carrito?todos=true&limit=${TRAIL_MAX_ROWS}`,
+          { credentials: 'same-origin' },
+        );
+        json = await res.json();
+        rows = (json.data ?? []) as TrailPoint[];
+        usedFallback = true;
+      }
+
+      // API devuelve DESC → invertir para trail ASC
+      rows = [...rows].reverse();
+
+      // ── DEBUG (quitar después de confirmar datos) ─────────────────
+      if (rows.length > 0) {
+        const ms  = rows.map((r) => new Date(r.creado_en).getTime());
+        const ids = new Set(rows.map((r) => r.camion_id ?? '__null__'));
+        console.log(
+          `[MapaLeaflet] Trail ${usedFallback ? '(FALLBACK)' : '(reciente)'}:`,
+          rows.length, 'pts |',
+          ids.size, 'camiones |',
+          new Date(Math.min(...ms)).toLocaleString('es-MX'),
+          '→', new Date(Math.max(...ms)).toLocaleString('es-MX'),
+        );
+      } else {
+        console.log('[MapaLeaflet] Trail: 0 puntos en gps_carrito.');
+      }
+      // ── /DEBUG ────────────────────────────────────────────────────
+
+      if (!mounted) return;
+      setTrails(rows);
+      setMapDataStatus(
+        rows.length === 0  ? 'none'  :
+        usedFallback       ? 'stale' :
+                             'live',
+      );
+    };
+
+    cargarTrail();
+    const timer = setInterval(cargarTrail, POLL_TRAIL_MS);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  // ── Draw trail polylines whenever trail data loads ────────────────────
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || rutas.length === 0) return;
+    if (!map) return;
 
-    // Remove any previously drawn polylines
+    // Clear previous polylines
     polylinesRef.current.forEach((p) => p.remove());
     polylinesRef.current = [];
 
-    for (const ruta of rutas) {
-      const points = [...ruta.ruta_posiciones]
-        .sort((a, b) => a.position_id - b.position_id)
-        .map((p) => [p.latitud, p.longitud] as [number, number]);
+    if (trails.length === 0) return;
 
-      // Skip routes with fewer than 2 checkpoints — can't form a line
-      if (points.length < 2) continue;
+    // Group points by camion_id (null camiones share key "__sin_camion__")
+    const grouped = new Map<string, [number, number][]>();
+    for (const pt of trails) {
+      const key = pt.camion_id ?? '__sin_camion__';
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key)!.push([pt.lat, pt.lng]);
+    }
+
+    // DEBUG — quitar después de confirmar datos ▼
+    console.log('[MapaLeaflet] Dibujando:', trails.length, 'pts en', grouped.size, 'grupos de camion.');
+    // DEBUG ▲
+
+    const allBoundsPoints: [number, number][] = [];
+    let colorIdx = 0;
+
+    for (const [camionId, points] of grouped) {
+      if (points.length < 2) continue; // single point → only marker, no line
+
+      const color = TRAIL_COLORS[colorIdx++ % TRAIL_COLORS.length];
+      const clave = camionId === '__sin_camion__'
+        ? 'Carrito sin ID'
+        : (camionesMap[camionId] ?? camionId.slice(0, 8));
 
       const polyline = L.polyline(points, {
-        color: ruta.color_mapa ?? '#00897B',
+        color,
         weight: 3,
-        opacity: 0.75,
+        opacity: 0.7,
+        dashArray: '7 4',
       })
         .addTo(map)
         .bindPopup(
           `<div style="font-family:system-ui,sans-serif;font-size:12px">
-            <b style="font-size:13px">📍 ${ruta.nombre}</b>
-            <div style="color:#666;margin-top:2px">${points.length} checkpoints</div>
+            <b style="font-size:13px">🛣️ ${clave}</b>
+            <div style="color:#666;margin-top:2px">${points.length} puntos · últimas ${TRAIL_HOURS}h</div>
           </div>`,
           { maxWidth: 200 }
         );
-
       polylinesRef.current.push(polyline);
+      allBoundsPoints.push(...points);
     }
-  }, [rutas]); // re-runs only if rutas data changes
 
-  // ── Sync markers whenever ubicaciones OR lookup maps change ──────────────
-  // camionesMap / recorridosMap are loaded once; adding them as deps ensures
-  // markers are re-rendered with full data after the initial fetch completes.
+    // DEBUG — quitar después de confirmar datos ▼
+    console.log('[MapaLeaflet] Polilíneas:', polylinesRef.current.length, '| bounds pts:', allBoundsPoints.length);
+    // DEBUG ▲
+
+    // Fit map to trail extent on first real data load
+    if (allBoundsPoints.length >= 2) {
+      try {
+        map.fitBounds(allBoundsPoints as L.LatLngBoundsExpression, {
+          padding: [24, 24],
+          maxZoom: 15,
+        });
+      } catch { /* ignore degenerate bounds */ }
+    }
+  }, [trails, camionesMap]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Sync markers whenever ubicaciones OR lookup maps change ──────────
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     const markers = markersRef.current;
     const activeIds = new Set<string>();
+    // DEBUG — quitar después de confirmar datos ▼
+    console.log('[MapaLeaflet] Sync marcadores:', ubicaciones.length, 'ubics activas');
+    // DEBUG ▲
 
     for (const u of ubicaciones) {
       activeIds.add(u.id);
       const latlng: [number, number] = [u.latitud, u.longitud];
 
-      const camionClave    = camionesMap[u.camion_id];
+      const camionClave     = camionesMap[u.camion_id];
       const recorridoEstado = recorridosMap[u.camion_id];
       const stale = Date.now() - new Date(u.actualizado_en).getTime() > STALE_GPS_MS;
 
@@ -309,7 +345,7 @@ export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
       }
     }
 
-    // Remove markers for trucks no longer in ubicaciones_actuales
+    // Remove markers for trucks no longer in ubicaciones
     markers.forEach((marker, id) => {
       if (!activeIds.has(id)) {
         marker.remove();
@@ -320,35 +356,36 @@ export default function MapaLeaflet({ ubicaciones, status }: MapaLeafletProps) {
 
   return (
     <div className="relative w-full h-full">
-      {/* ── Status badge ────────────────────────────────────────────────── */}
+      {/* ── Status badge ───────────────────────────────────────────────── */}
       {status === 'error' && (
-        <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-1.5
-                     bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-md"
-        >
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-1.5
+                        bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-md">
           <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
           Sin conexión GPS
         </div>
       )}
       {status === 'connecting' && (
-        <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-1.5
-                     bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-md"
-        >
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-1.5
+                        bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-md">
           <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-          Conectando GPS…
+          Cargando GPS…
         </div>
       )}
-      {status === 'connected' && ubicaciones.length === 0 && (
-        <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000]
-                     bg-white/90 text-gray-500 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm border"
-        >
-          Sin camiones activos
+      {status === 'connected' && mapDataStatus === 'none' && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000]
+                        bg-white/90 text-gray-500 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm border">
+          Sin datos GPS disponibles
+        </div>
+      )}
+      {status === 'connected' && mapDataStatus === 'stale' && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-1.5
+                        bg-amber-50 text-amber-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm border border-amber-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+          Mostrando último recorrido registrado
         </div>
       )}
 
-      {/* ── Leaflet container ───────────────────────────────────────────── */}
+      {/* ── Leaflet container ─────────────────────────────────────────── */}
       <div ref={containerRef} className="w-full h-full" />
     </div>
   );
